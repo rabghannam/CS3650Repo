@@ -15,6 +15,10 @@ public class Player : GameObjectBase
     public const float IFRAME_DURATION = 1f;
     public float iFrameTimer;
 
+    [Header("Starting Shield")]
+    [Tooltip("Duration of the temporary shield granted at the start of each run. 0 disables it.")]
+    public float startingShieldDuration = 5f;
+
     [Header("Death � US-008")]
     public GameObject deathEffectPrefab;
     public float deathEffectDuration = 1.5f;

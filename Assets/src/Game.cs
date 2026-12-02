@@ -42,6 +42,12 @@ public class Game : MonoBehaviour
         }
         
         hud.updateHealth(player.health, player.maxHealth);       // initial HUD state (US-011)
+
+        // Temporary shield at the start of each run: blocks all damage until it expires.
+        if (player.startingShieldDuration > 0f)
+        {
+            player.ActivateShield(player.startingShieldDuration);
+        }
     }
 
     private void Update()
