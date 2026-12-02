@@ -10,6 +10,9 @@ public class HUD : MonoBehaviour
     [Header("Money display")]
     public Text moneyText;
 
+    [Header("Score display (current run)")]
+    public Text scoreText;
+
     [Header("Red flash — US-009")]
     public Image flashOverlay;                 // full-screen Image, stretch to canvas
     public const float FLASH_DURATION = 1f;    // exactly 1 second, matches i-frames
@@ -54,6 +57,9 @@ public class HUD : MonoBehaviour
         
         // Keep money display updated in real-time
         UpdateMoney();
+
+        // Keep score display updated in real-time
+        UpdateScore();
     }
 
     /// <summary>US-011: real-time health bar + current/max values + color gradient.</summary>
@@ -79,6 +85,16 @@ public class HUD : MonoBehaviour
         if (progressManager != null && moneyText != null)
         {
             moneyText.text = "Money: " + progressManager.Money;
+        }
+    }
+
+    /// <summary>Update the current run's score display from ProgressManager.</summary>
+    public void UpdateScore()
+    {
+        ProgressManager progressManager = ProgressManager.Instance;
+        if (progressManager != null && scoreText != null)
+        {
+            scoreText.text = "Score: " + progressManager.Score;
         }
     }
 

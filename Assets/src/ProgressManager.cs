@@ -11,6 +11,10 @@ public class ProgressManager : MonoBehaviour
     private const string MONEY_KEY = "Progress_Money";
     private int _money = 0;
 
+    // Run score (current run only): deliberately NOT persisted to PlayerPrefs.
+    // Per GDD/MDD, score exists only while playing and resets on death.
+    private int _score = 0;
+
     // Upgrade levels - keys match GDD upgrade names
     private const string MAX_HEALTH_LEVEL_KEY = "Progress_MaxHealthLevel";
     private int _maxHealthLevel = 0;
@@ -71,6 +75,7 @@ public class ProgressManager : MonoBehaviour
         _maxHealthLevel = PlayerPrefs.GetInt(MAX_HEALTH_LEVEL_KEY, 0);
         _fireRateLevel = PlayerPrefs.GetInt(FIRE_RATE_LEVEL_KEY, 0);
         _baseDamageLevel = PlayerPrefs.GetInt(BASE_DAMAGE_LEVEL_KEY, 0);
+        _score = 0; // score is per-run only; a fresh load starts at zero
     }
 
     /// <summary>Save progression data to PlayerPrefs.</summary>
@@ -130,6 +135,25 @@ public class ProgressManager : MonoBehaviour
         Money += amount;
     }
 
+    // Run score: runtime only, never saved to PlayerPrefs.
+    public int Score
+    {
+        get => _score;
+        private set { _score = Mathf.Max(0, value); }
+    }
+
+    /// <summary>Add points to the current run's score.</summary>
+    public void AddScore(int amount)
+    {
+        Score += amount;
+    }
+
+    /// <summary>Reset the run score (called at run start and on death).</summary>
+    public void ResetScore()
+    {
+        Score = 0;
+    }
+
     /// <summary>Check if player can afford an upgrade.</summary>
     public bool CanAfford(int cost)
     {
@@ -187,6 +211,7 @@ public class ProgressManager : MonoBehaviour
         _maxHealthLevel = 0;
         _fireRateLevel = 0;
         _baseDamageLevel = 0;
+        _score = 0;
         SaveProgress();
     }
 }

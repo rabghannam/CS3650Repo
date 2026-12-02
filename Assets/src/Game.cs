@@ -39,6 +39,9 @@ public class Game : MonoBehaviour
             player.maxHealth = progressManager.GetActualMaxHealth();
             player.health = player.maxHealth;
             // Note: Fire rate and damage upgrades are stored and applied where needed
+
+            // Score exists only during a run: start every run from zero.
+            progressManager.ResetScore();
         }
         
         hud.updateHealth(player.health, player.maxHealth);       // initial HUD state (US-011)

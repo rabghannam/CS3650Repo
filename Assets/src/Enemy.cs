@@ -166,6 +166,13 @@ public class Enemy : GameObjectBase
             progressManager.AddMoney(10 * _startingHealth);
         }
 
+        // GDD reward loop: "enemies destroyed -> score increased".
+        // Score scales with enemy health like money drops do (ratio reward).
+        if (progressManager != null)
+        {
+            progressManager.AddScore(10 * _startingHealth);
+        }
+
         // Destroy is not allowed outside Play mode (edit-mode unit tests);
         // DestroyImmediate is only used there so tests can exercise death logic.
         if (Application.isPlaying)
