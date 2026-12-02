@@ -13,6 +13,9 @@ public class HUD : MonoBehaviour
     [Header("Score display (current run)")]
     public Text scoreText;
 
+    [Header("Chain counter (consecutive kills)")]
+    public Text chainText;
+
     [Header("Red flash — US-009")]
     public Image flashOverlay;                 // full-screen Image, stretch to canvas
     public const float FLASH_DURATION = 1f;    // exactly 1 second, matches i-frames
@@ -65,6 +68,9 @@ public class HUD : MonoBehaviour
 
         // Keep score display updated in real-time
         UpdateScore();
+
+        // Keep chain counter updated in real-time
+        UpdateChain();
     }
 
     /// <summary>US-011: real-time health bar + current/max values + color gradient.</summary>
@@ -100,6 +106,26 @@ public class HUD : MonoBehaviour
         if (progressManager != null && scoreText != null)
         {
             scoreText.text = "Score: " + progressManager.Score;
+        }
+    }
+
+    /// <summary>
+    /// Show the chain counter while a kill chain is active (2+ consecutive
+    /// kills within the chain window); hide it otherwise.
+    /// </summary>
+    public void UpdateChain()
+    {
+        if (chainText == null) return;
+        ProgressManager progressManager = ProgressManager.Instance;
+        int chain = progressManager != null ? progressManager.CurrentChain : 0;
+        if (chain >= 2)
+        {
+            chainText.text = "Chain x" + chain;
+            chainText.gameObject.SetActive(true);
+        }
+        else
+        {
+            chainText.gameObject.SetActive(false);
         }
     }
 

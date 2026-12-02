@@ -22,6 +22,15 @@ public class ProgressManager : MonoBehaviour
     private int _waveAsteroidScore = 0;
     private bool _waveDamageTaken = false;
 
+    // Chain-kill bonus (runtime only): killing asteroids in rapid succession
+    // (within CHAIN_WINDOW_SECONDS of the previous kill) builds a chain and
+    // awards a bonus that scales with the chain length.
+    public const float CHAIN_WINDOW_SECONDS = 2f;
+    public const int CHAIN_BONUS_BASE = 10;
+    private int _chain = 0;
+    private float _lastKillTime = 0f;
+    private bool _hasLastKill = false;
+
     // Upgrade levels - keys match GDD upgrade names
     private const string MAX_HEALTH_LEVEL_KEY = "Progress_MaxHealthLevel";
     private int _maxHealthLevel = 0;
@@ -85,6 +94,7 @@ public class ProgressManager : MonoBehaviour
         _score = 0; // score is per-run only; a fresh load starts at zero
         _waveAsteroidScore = 0;
         _waveDamageTaken = false;
+        ResetChain();
     }
 
     /// <summary>Save progression data to PlayerPrefs.</summary>
@@ -174,6 +184,45 @@ public class ProgressManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Register an asteroid destroyed at the given game time. If it happened
+    /// within the chain window of the previous kill, the chain increments and a
+    /// bonus of 10 x (1 + chain/10) = 10 + chain points is awarded. The first
+    /// kill of a chain starts the chain at 1 and awards no bonus.
+    /// Returns the chain bonus awarded (0 if the chain was broken/started).
+    /// </summary>
+    public int RegisterAsteroidKill(float time)
+    {
+        if (_hasLastKill && time - _lastKillTime <= CHAIN_WINDOW_SECONDS)
+        {
+            _chain++;
+            int bonus = CHAIN_BONUS_BASE + _chain; // 10 x (1 + chain/10)
+            Score += bonus;
+            _lastKillTime = time;
+            return bonus;
+        }
+        _chain = 1;
+        _hasLastKill = true;
+        _lastKillTime = time;
+        return 0;
+    }
+
+    /// <summary>Break the chain (wave ended or player died).</summary>
+    public void ResetChain()
+    {
+        _chain = 0;
+        _hasLastKill = false;
+    }
+
+    /// <summary>
+    /// Current chain length for display: the chain counts only while kills keep
+    /// arriving within the window, so an expired window reads as no chain.
+    /// </summary>
+    public int CurrentChain
+    {
+        get { return (_hasLastKill && Time.time - _lastKillTime <= CHAIN_WINDOW_SECONDS) ? _chain : 0; }
+    }
+
+    /// <summary>
     /// Close out the current wave at a wave boundary. If the player took zero
     /// damage and destroyed asteroids, award a +50% bonus on the wave's asteroid
     /// points. Returns the bonus awarded (0 if the wave was not perfect).
@@ -189,6 +238,7 @@ public class ProgressManager : MonoBehaviour
         }
         _waveAsteroidScore = 0;
         _waveDamageTaken = false;
+        ResetChain(); // chain counter resets on wave end
         return bonus;
     }
 
@@ -198,6 +248,7 @@ public class ProgressManager : MonoBehaviour
         Score = 0;
         _waveAsteroidScore = 0;
         _waveDamageTaken = false;
+        ResetChain();
     }
 
     /// <summary>Check if player can afford an upgrade.</summary>
@@ -260,6 +311,7 @@ public class ProgressManager : MonoBehaviour
         _score = 0;
         _waveAsteroidScore = 0;
         _waveDamageTaken = false;
+        ResetChain();
         SaveProgress();
     }
 }

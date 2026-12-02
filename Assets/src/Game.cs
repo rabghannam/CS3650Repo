@@ -67,8 +67,8 @@ public class Game : MonoBehaviour
     public void notifyDeath(Player p)
     {
         isGameOver = true;
-        
-        // Reset player progress on death
+
+        // Reset player progress on death (chain counter included)
         ProgressManager progressManager = ProgressManager.Instance;
         if (progressManager != null)
         {

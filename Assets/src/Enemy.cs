@@ -172,6 +172,11 @@ public class Enemy : GameObjectBase
         if (progressManager != null)
         {
             progressManager.AddAsteroidScore(10 * _startingHealth);
+            int chainBonus = progressManager.RegisterAsteroidKill(Time.time);
+            if (chainBonus > 0)
+            {
+                Debug.Log("Chain kill bonus: +" + chainBonus + " (chain x" + progressManager.CurrentChain + ")");
+            }
         }
 
         // Destroy is not allowed outside Play mode (edit-mode unit tests);
