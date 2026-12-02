@@ -326,6 +326,7 @@ public class Player : GameObjectBase
         {
             health = Mathf.Max(0, health - amount);              // instant, clamped at 0
             hud.updateHealth(health, maxHealth);                 // real-time HUD (US-011)
+            ProgressManager.Instance?.RegisterWaveDamage();      // any damage disqualifies the perfect-wave bonus
 
             if (health == 0)
             {

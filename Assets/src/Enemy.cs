@@ -168,9 +168,10 @@ public class Enemy : GameObjectBase
 
         // GDD reward loop: "enemies destroyed -> score increased".
         // Score scales with enemy health like money drops do (ratio reward).
+        // Counted as asteroid-destruction points (perfect-wave bonus base).
         if (progressManager != null)
         {
-            progressManager.AddScore(10 * _startingHealth);
+            progressManager.AddAsteroidScore(10 * _startingHealth);
         }
 
         // Destroy is not allowed outside Play mode (edit-mode unit tests);

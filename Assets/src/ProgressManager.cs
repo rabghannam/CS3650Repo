@@ -15,6 +15,13 @@ public class ProgressManager : MonoBehaviour
     // Per GDD/MDD, score exists only while playing and resets on death.
     private int _score = 0;
 
+    // Perfect-wave bonus tracking (per wave, runtime only): points earned from
+    // asteroid destruction during the current wave, and whether any damage was
+    // taken. A wave with zero damage pays a +50% bonus on its asteroid points.
+    private const int PERFECT_WAVE_BONUS_PERCENT = 50;
+    private int _waveAsteroidScore = 0;
+    private bool _waveDamageTaken = false;
+
     // Upgrade levels - keys match GDD upgrade names
     private const string MAX_HEALTH_LEVEL_KEY = "Progress_MaxHealthLevel";
     private int _maxHealthLevel = 0;
@@ -76,6 +83,8 @@ public class ProgressManager : MonoBehaviour
         _fireRateLevel = PlayerPrefs.GetInt(FIRE_RATE_LEVEL_KEY, 0);
         _baseDamageLevel = PlayerPrefs.GetInt(BASE_DAMAGE_LEVEL_KEY, 0);
         _score = 0; // score is per-run only; a fresh load starts at zero
+        _waveAsteroidScore = 0;
+        _waveDamageTaken = false;
     }
 
     /// <summary>Save progression data to PlayerPrefs.</summary>
@@ -148,10 +157,47 @@ public class ProgressManager : MonoBehaviour
         Score += amount;
     }
 
+    /// <summary>
+    /// Add points earned from destroying an asteroid. Counts toward both the
+    /// run score and the current wave's asteroid total (perfect-wave bonus base).
+    /// </summary>
+    public void AddAsteroidScore(int points)
+    {
+        Score += points;
+        _waveAsteroidScore += points;
+    }
+
+    /// <summary>Record that the player took damage during the current wave (disqualifies the perfect-wave bonus).</summary>
+    public void RegisterWaveDamage()
+    {
+        _waveDamageTaken = true;
+    }
+
+    /// <summary>
+    /// Close out the current wave at a wave boundary. If the player took zero
+    /// damage and destroyed asteroids, award a +50% bonus on the wave's asteroid
+    /// points. Returns the bonus awarded (0 if the wave was not perfect).
+    /// Also resets the per-wave trackers for the next wave.
+    /// </summary>
+    public int CompleteWave()
+    {
+        int bonus = 0;
+        if (!_waveDamageTaken && _waveAsteroidScore > 0)
+        {
+            bonus = _waveAsteroidScore * PERFECT_WAVE_BONUS_PERCENT / 100;
+            Score += bonus;
+        }
+        _waveAsteroidScore = 0;
+        _waveDamageTaken = false;
+        return bonus;
+    }
+
     /// <summary>Reset the run score (called at run start and on death).</summary>
     public void ResetScore()
     {
         Score = 0;
+        _waveAsteroidScore = 0;
+        _waveDamageTaken = false;
     }
 
     /// <summary>Check if player can afford an upgrade.</summary>
@@ -212,6 +258,8 @@ public class ProgressManager : MonoBehaviour
         _fireRateLevel = 0;
         _baseDamageLevel = 0;
         _score = 0;
+        _waveAsteroidScore = 0;
+        _waveDamageTaken = false;
         SaveProgress();
     }
 }

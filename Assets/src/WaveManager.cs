@@ -49,6 +49,9 @@ public class WaveManager : MonoBehaviour
     /// <summary>Raised when a boss instance is spawned (receives the instance).</summary>
     public event Action<GameObject> BossSpawned;
 
+    /// <summary>Raised when a wave completes with zero damage taken (receives the bonus points awarded).</summary>
+    public event Action<int> PerfectWaveCompleted;
+
     private float waveTimer;
     private float announcementTimer;
 
@@ -83,6 +86,18 @@ public class WaveManager : MonoBehaviour
     /// <summary>Starts the next wave, announcing and spawning a boss when needed.</summary>
     public void AdvanceWave()
     {
+        // The previous wave just ended: evaluate the perfect-wave bonus
+        // (+50% of its asteroid points if the player took zero damage).
+        ProgressManager progressManager = ProgressManager.Instance;
+        if (progressManager != null)
+        {
+            int bonus = progressManager.CompleteWave();
+            if (bonus > 0)
+            {
+                PerfectWaveCompleted?.Invoke(bonus);
+            }
+        }
+
         currentWave++;
 
         if (IsBossWave(currentWave))

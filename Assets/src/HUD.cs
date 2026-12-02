@@ -30,10 +30,15 @@ public class HUD : MonoBehaviour
     {
         if (flashOverlay != null) SetFlashAlpha(0f);
 
+        // The scene does not wire a WaveManager; it is added at runtime by
+        // EnemySpawner.Awake, so it exists by the time Start runs.
+        if (waveManager == null) waveManager = FindObjectOfType<WaveManager>();
+
         // US-Boss: subscribe to boss announcements if a WaveManager was assigned
         if (waveManager != null)
         {
             waveManager.BossAnnounced += showAnnouncement;
+            waveManager.PerfectWaveCompleted += showPerfectWaveBonus;
         }
     }
 
@@ -123,6 +128,13 @@ public class HUD : MonoBehaviour
         announcementText.text = message;
         announcementText.gameObject.SetActive(true);
         announcementTimer = announcementDuration;
+    }
+
+    /// <summary>Announce the perfect-wave bonus when a damage-free wave completes.</summary>
+    public void showPerfectWaveBonus(int bonusPoints)
+    {
+        showAnnouncement("PERFECT WAVE! +50% BONUS: +" + bonusPoints + " points");
+        UpdateScore(); // bonus already added to the score; refresh immediately
     }
 
     private void SetFlashAlpha(float a)
