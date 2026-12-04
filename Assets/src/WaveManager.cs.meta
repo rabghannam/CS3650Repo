@@ -3,7 +3,9 @@ guid: 48656bc8405cc0530cdd13eea0359e3e
 MonoImporter:
   externalObjects: {}
   serializedVersion: 2
-  defaultReferences: []
+  defaultReferences:
+  - bossPrefab: {fileID: 436282492812670894, guid: 06af4760338ff0b488947628889bfdca, type: 3}
+  - game: {instanceID: 0}
   executionOrder: 0
   icon: {instanceID: 0}
   userData: 

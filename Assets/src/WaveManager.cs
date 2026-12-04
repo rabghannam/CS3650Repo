@@ -24,7 +24,7 @@ public class WaveManager : MonoBehaviour
 
     [Header("Waves")]
     [Tooltip("Seconds each wave lasts (game time). 0 or less disables automatic progression.")]
-    public float secondsPerWave = 20f;
+    public float secondsPerWave = 10f;
 
     [Header("Boss spawning")]
     [Tooltip("Boss prefab spawned when a boss wave starts.")]

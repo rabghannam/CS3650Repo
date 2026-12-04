@@ -26,6 +26,9 @@ public class HUD : MonoBehaviour
     public const float FLASH_DURATION = 1f;    // exactly 1 second, matches i-frames
     public float flashMaxAlpha = 0.45f;         // noticeable but non-blinding
 
+    [Header("Wave display")]
+    public Text waveText;                      // auto-found ("Wave Text" under this canvas) when not assigned
+
     [Header("Boss announcement (US-Boss)")]
     public Text announcementText;              // optional canvas Text for boss warnings
     public WaveManager waveManager;            // optional; supplies boss announcements
@@ -44,6 +47,14 @@ public class HUD : MonoBehaviour
         // The scene does not wire a WaveManager; it is added at runtime by
         // EnemySpawner.Awake, so it exists by the time Start runs.
         if (waveManager == null) waveManager = FindObjectOfType<WaveManager>();
+
+        // Wave display: the scene wires "Wave Text"; fall back to finding it by name.
+        if (waveText == null)
+        {
+            Transform found = transform.Find("Wave Text");
+            if (found != null) waveText = found.GetComponent<Text>();
+        }
+        UpdateWave();
 
         // US-Boss: subscribe to boss announcements if a WaveManager was assigned
         if (waveManager != null)
@@ -79,6 +90,9 @@ public class HUD : MonoBehaviour
 
         // Keep chain counter updated in real-time
         UpdateChain();
+
+        // Keep wave display updated in real-time
+        UpdateWave();
 
         // US-025: echo status every frame (well above the 10 Hz requirement).
         if (_echoRecorder == null) _echoRecorder = FindObjectOfType<EchoRecorder>();
@@ -196,6 +210,17 @@ public class HUD : MonoBehaviour
     {
         flashTimer = FLASH_DURATION;
         SetFlashAlpha(flashMaxAlpha);
+    }
+
+    /// <summary>
+    /// Show the wave currently in progress. The WaveManager starts at 0 and
+    /// advances to 1 after the first wave period, so wave 0 is shown as 1.
+    /// </summary>
+    public void UpdateWave()
+    {
+        if (waveText == null || waveManager == null) return;
+        int wave = Mathf.Max(1, waveManager.currentWave);
+        waveText.text = "Wave " + wave;
     }
 
     /// <summary>US-Boss: show the special boss announcement text on screen.</summary>

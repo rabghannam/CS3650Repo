@@ -17,12 +17,23 @@ public class Boss : Enemy
     /// <summary>Requirement: elite visuals are brighter than a regular enemy (gold vs green).</summary>
     public static readonly Color EliteColor = new Color(1f, 0.75f, 0.2f); // gold
 
+    [Header("Movement")]
+    public float moveSpeed = 5f; // units per second, matches the other enemy prefabs
+
     /// <summary>True once the elite visual treatment has been applied.</summary>
     public bool IsEliteActive { get; private set; }
 
     private void Start()
     {
         InitializeBoss();
+    }
+
+    /// <summary>Moves left like the other enemies, on top of the hit-flash/lifetime behaviour.</summary>
+    public override void CustomUpdate(float deltaTime)
+    {
+        base.CustomUpdate(deltaTime); // Keep hit flash effect and lifetime from Enemy
+
+        position += Vector2.left * moveSpeed * deltaTime;
     }
 
     /// <summary>

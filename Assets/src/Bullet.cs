@@ -7,7 +7,7 @@ public class Bullet : GameObjectBase
     [Header("Config")]
     public Owner owner;
     public int damage = 1;
-    public float lifetime = 10f;
+    public float lifetime = 5f;
 
     public Vector2 velocity;
 

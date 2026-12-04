@@ -19,6 +19,8 @@ public class EnemySpawner : MonoBehaviour
     [Header("Waves (US-Boss)")]
     [Tooltip("Wave progression; a WaveManager component is added automatically if none assigned.")]
     public WaveManager waveManager;
+    [Tooltip("Boss prefab handed to the WaveManager; it spawns it on boss waves and registers it with Game.")]
+    public GameObject bossPrefab;
 
     private float spawnTimer;
     private float spawnInterval;
@@ -45,6 +47,7 @@ public class EnemySpawner : MonoBehaviour
             }
         }
         waveManager.game = game;
+        if (bossPrefab != null) waveManager.bossPrefab = bossPrefab;
     }
 
     private void Update()

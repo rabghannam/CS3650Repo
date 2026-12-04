@@ -11,7 +11,8 @@ GameObject:
   - component: {fileID: 2982507260189389501}
   - component: {fileID: 2024535053304725643}
   - component: {fileID: 5550000000000000001}
-  m_Layer: 0
+  - component: {fileID: 5550000000000000002}
+  m_Layer: 7
   m_Name: Boss
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -97,3 +98,68 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c1f87ba7b1ff869f8ea16cc3a388741c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  health: 20
+  hitFlashColor: {r: 1, g: 1, b: 1, a: 1}
+  hitFlashDuration: 0.15
+  useHealthColorGradient: 1
+  fullHealthColor: {r: 0, g: 1, b: 0, a: 1}
+  threeQuartersHealthColor: {r: 0.75, g: 1, b: 0.5, a: 1}
+  halfHealthColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  quarterHealthColor: {r: 1, g: 0.65, b: 0, a: 1}
+  lowHealthColor: {r: 1, g: 0, b: 0, a: 1}
+  lifetime: 50
+  moneyDropRate: 0.75
+  powerupDropRate: 0.25
+  moneyPrefab: {fileID: 6845783306417466720, guid: a20726a8edc21f048ab93a7c24726f39, type: 3}
+  powerupPrefab: {fileID: 6217788530301447018, guid: 46c137657ad1a5f48a2cb3361ebedc7d, type: 3}
+  isAlive: 1
+  spriteRenderer: {fileID: 0}
+  originalColor: {r: 0, g: 0, b: 0, a: 0}
+  hitFlashTimer: 0
+  lifetimeTimer: 0
+  moveSpeed: 2
+--- !u!61 &5550000000000000002
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 436282492812670894}
+  m_Enabled: 1
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_UsedByComposite: 0
+  m_Offset: {x: 0, y: 0}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 1, y: 1}
+    newSize: {x: 1, y: 1}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 2
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  serializedVersion: 2
+  m_Size: {x: 1, y: 1}
+  m_EdgeRadius: 0
