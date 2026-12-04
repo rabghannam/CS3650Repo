@@ -15,6 +15,7 @@ public class Game : MonoBehaviour
     public List<Enemy> enemies = new List<Enemy>();
     public List<Bullet> bullets = new List<Bullet>();
     public List<Powerup> powerups = new List<Powerup>();
+    public List<Echo> echoes = new List<Echo>();       // deployed temporal echoes
 
     public bool isGameOver { get; private set; }
 
@@ -31,6 +32,14 @@ public class Game : MonoBehaviour
         echoRecorder.game = this;
         echoRecorder.bulletPrefab = player.bulletPrefab;
 
+        // Controls overlay: shown when the scene begins, dismissed with a key.
+        // Own GameObject: dismiss() destroys it, which must not take the Game down.
+        if (FindObjectOfType<InstructionsScreen>() == null)
+        {
+            GameObject instructionsObj = new GameObject("InstructionsScreen");
+            instructionsObj.AddComponent<InstructionsScreen>();
+        }
+
         
         // Load upgrades from ProgressManager
         ProgressManager progressManager = ProgressManager.Instance;
@@ -44,7 +53,8 @@ public class Game : MonoBehaviour
             progressManager.ResetScore();
         }
         
-        hud.updateHealth(player.health, player.maxHealth);       // initial HUD state (US-011)
+        if (hud != null)
+            hud.updateHealth(player.health, player.maxHealth);   // initial HUD state (US-011)
 
         // Temporary shield at the start of each run: blocks all damage until it expires.
         if (player.startingShieldDuration > 0f)
@@ -60,7 +70,8 @@ public class Game : MonoBehaviour
 
         // 1. Entities update themselves (movement, timers) — frame-rate independent.
         // 2. Per-frame collision checks (sequence diagram: Game -> CollisionSystem).
-        collisionSystem.resolveCollisions(bullets, enemies, player);
+        if (collisionSystem != null)
+            collisionSystem.resolveCollisions(bullets, enemies, player, echoes);
     }
 
     /// <summary>US-008: death condition -> game over transition.</summary>
@@ -91,5 +102,6 @@ public class Game : MonoBehaviour
         enemies.RemoveAll(e => e == null);
         bullets.RemoveAll(b => b == null);
         powerups.RemoveAll(p => p == null);
+        echoes.RemoveAll(e => e == null);
     }
 }

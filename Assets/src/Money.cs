@@ -49,8 +49,9 @@ public class Money : GameObjectBase
     
     /// <summary>
     /// Collects the money, adds to player's total, and plays visual effect.
+    /// Public so the temporal echo can collect drops (US-023).
     /// </summary>
-    private void Collect()
+    public void Collect()
     {
         isCollected = true;
         

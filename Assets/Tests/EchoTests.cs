@@ -25,6 +25,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 public class EchoTests
 {
@@ -280,7 +281,9 @@ public class EchoTests
     {
         Player player = CreatePlayer();
         Game game = CreateGame(player);
+        player.game = game;            // SpawnBullet needs the game reference
         CreateBulletPrefab();
+        player.bulletPrefab = _bulletPrefab;
 
         Echo echo = CreateEcho(MakeTriangleRecording());
         echo.game = game;
@@ -288,21 +291,26 @@ public class EchoTests
         echo.bulletPrefab = _bulletPrefab;
         echo.damageMultiplier = 2f; // GDD: Echo Damage upgrade maxes at 2.0x
 
-        // Player fire rate is 5 shots/sec -> echo fires at 0.2s intervals too.
+        // US-021: the echo must not fire on its own — only when the player fires.
+        echo.CustomUpdate(0.2f);
+        Assert.AreEqual(0, game.bullets.Count, "echo must not fire unless the player fires (US-021)");
+
+        // Each player shot is answered by exactly one echo bullet, same frame.
         for (int i = 0; i < 5; i++)
         {
+            player.SpawnBullet();
             _bullets.AddRange(game.bullets);
             game.bullets.Clear();
-            echo.CustomUpdate(0.2f);
         }
-        _bullets.AddRange(game.bullets);
 
-        Assert.AreEqual(5, _bullets.Count, "echo must fire 5 shots in 1 second, like the player");
+        Assert.AreEqual(10, _bullets.Count, "5 player shots must produce 5 player + 5 echo bullets");
+        int echoBullets = 0;
         foreach (Bullet bullet in _bullets)
         {
             Assert.AreEqual(Bullet.Owner.Player, bullet.owner, "echo bullets belong to the player");
-            Assert.AreEqual(2, bullet.getDamage(), "damage must be base damage (1) x 2.0x multiplier");
+            if (bullet.getDamage() == 2) echoBullets++;
         }
+        Assert.AreEqual(5, echoBullets, "echo damage must be base damage (1) x 2.0x multiplier");
     }
 
     // ------------------------------------------------------------------
@@ -379,15 +387,22 @@ public class EchoTests
         Echo echo = CreateEcho(MakeTriangleRecording());
 
         // Step the echo once per frame with a fixed step; 2s / 0.1s = 20 steps.
-        for (int frame = 0; frame < 25 && !echo.playbackFinished; frame++)
+        bool finished = false;
+        for (int frame = 0; frame < 25 && !finished; frame++)
         {
             echo.CustomUpdate(0.1f);
-            yield return null;
+            finished = echo.playbackFinished;
+            yield return null;                    // play mode: Destroy takes effect here
         }
 
-        Assert.IsTrue(echo.playbackFinished, "echo playback must finish after the recording ends");
-        Assert.AreEqual(100f, echo.position.x, EPSILON, "echo must rest at the final recorded position");
-        Assert.AreEqual(100f, echo.position.y, EPSILON, "echo must rest at the final recorded position");
+        Assert.IsTrue(finished, "echo playback must finish after the recording ends");
+        // In play mode the echo expires when its playback finishes; in edit
+        // mode it is kept alive so its final state can be checked.
+        if (echo != null)
+        {
+            Assert.AreEqual(100f, echo.position.x, EPSILON, "echo must rest at the final recorded position");
+            Assert.AreEqual(100f, echo.position.y, EPSILON, "echo must rest at the final recorded position");
+        }
     }
 
     [UnityTest]
@@ -408,6 +423,162 @@ public class EchoTests
         Assert.IsNotNull(recorder.Deploy(), "echo must be deployable again after the cooldown");
     }
 
+    // ------------------------------------------------------------------
+    // US-018: the echo spawns at the player's exact position
+    // ------------------------------------------------------------------
+
+    [Test]
+    public void Deploy_SpawnsEchoAtPlayerExactPosition()
+    {
+        EchoRecorder recorder = CreateRecorder();
+        Player player = CreatePlayer();
+        recorder.player = player;
+        player.position = new Vector2(123f, 45f);
+
+        Recorder.RecordForSeconds(recorder, 1f);
+        Echo echo = recorder.Deploy();
+
+        Assert.IsNotNull(echo);
+        Assert.AreEqual(123f, echo.position.x, EPSILON,
+            "the echo must spawn at the player's exact position when deployed");
+        Assert.AreEqual(45f, echo.position.y, EPSILON,
+            "the echo must spawn at the player's exact position when deployed");
+    }
+
+    // ------------------------------------------------------------------
+    // US-024: enemy bullets hit the echo (decoy), never the player
+    // ------------------------------------------------------------------
+
+    [UnityTest]
+    public IEnumerator EnemyBullet_HitsEcho_AbsorbedWithoutPlayerDamage_EchoDestroyed()
+    {
+        Player player = CreatePlayer();
+        CollisionSystem collisions = new GameObject("TestCollisions").AddComponent<CollisionSystem>();
+        _spawned.Add(collisions.gameObject);
+
+        Echo echo = CreateEcho(MakeTriangleRecording());
+        echo.player = player;
+
+        GameObject bulletObj = new GameObject("TestEnemyBullet");
+        _spawned.Add(bulletObj);
+        Bullet bullet = bulletObj.AddComponent<Bullet>();
+        bullet.owner = Bullet.Owner.Enemy;
+        bullet.position = echo.position;      // same spot: inside the decoy hit radius
+
+        List<Bullet> bullets = new List<Bullet> { bullet };
+        List<Enemy> enemies = new List<Enemy>();
+        List<Echo> echoes = new List<Echo> { echo };
+        int healthBefore = player.health;
+
+        collisions.resolveCollisions(bullets, enemies, player, echoes);
+        yield return null;                    // let Destroy take effect
+
+        Assert.AreEqual(0, bullets.Count, "the enemy bullet is consumed by the echo");
+        Assert.AreEqual(healthBefore, player.health, "hits on the echo never damage the player");
+        Assert.IsTrue(echo == null, "one enemy bullet hit destroys the echo (base decoy)");
+    }
+
+    [UnityTest]
+    public IEnumerator EnemyBullet_EchoWithShieldUpgrade_SurvivesOneHitAndKeepsMoving()
+    {
+        Player player = CreatePlayer();
+        CollisionSystem collisions = new GameObject("TestCollisions").AddComponent<CollisionSystem>();
+        _spawned.Add(collisions.gameObject);
+
+        Echo echo = CreateEcho(MakeTriangleRecording());
+        echo.player = player;
+        echo.decoyHits = 2;                   // Echo Shield upgraded: one spare charge
+
+        GameObject bulletObj = new GameObject("TestEnemyBullet");
+        _spawned.Add(bulletObj);
+        Bullet bullet = bulletObj.AddComponent<Bullet>();
+        bullet.owner = Bullet.Owner.Enemy;
+        bullet.position = echo.position;
+
+        List<Bullet> bullets = new List<Bullet> { bullet };
+        List<Enemy> enemies = new List<Enemy>();
+        List<Echo> echoes = new List<Echo> { echo };
+        int healthBefore = player.health;
+
+        collisions.resolveCollisions(bullets, enemies, player, echoes);
+        yield return null;
+
+        Assert.AreEqual(healthBefore, player.health, "hits on the echo never damage the player");
+        Assert.IsTrue(echo != null, "with a spare shield charge the echo survives the hit");
+        Assert.AreEqual(1, echo.decoyHits, "one decoy charge must be consumed");
+
+        // US-024: a survived echo keeps replaying its recorded path.
+        float xBefore = echo.position.x;
+        echo.CustomUpdate(0.5f);
+        Assert.Greater(echo.position.x, xBefore, "a survived echo keeps replaying its recorded path");
+        Assert.AreEqual(0f, echo.position.y, EPSILON);
+    }
+
+    // ------------------------------------------------------------------
+    // US-025 / US-014 / US-016: HUD echo status text
+    // ------------------------------------------------------------------
+
+    [Test]
+    public void EchoStatus_ShowsNoRecording_Ready_ThenCooldown()
+    {
+        EchoRecorder recorder = CreateRecorder();
+
+        Assert.AreEqual("Echo: NO RECORDING", HUD.GetEchoStatusText(recorder));
+
+        Recorder.RecordForSeconds(recorder, 1f);
+        Assert.AreEqual("Echo: READY", HUD.GetEchoStatusText(recorder));
+
+        recorder.Deploy();
+        Assert.AreEqual("Echo: 15.0s", HUD.GetEchoStatusText(recorder));
+
+        recorder.Tick(15f, Vector2.zero, recordHeld: false);
+        Assert.AreEqual("Echo: READY", HUD.GetEchoStatusText(recorder));
+    }
+
+    [Test]
+    public void EchoStatus_ShowsRecordingCountdown()
+    {
+        EchoRecorder recorder = CreateRecorder();
+
+        recorder.Tick(1f, Vector2.zero, recordHeld: true);
+        Assert.AreEqual("REC 2.0s", HUD.GetEchoStatusText(recorder));
+    }
+
+    // ------------------------------------------------------------------
+    // US-019: the deployed echo is a visible cyan ghost of the player ship
+    // ------------------------------------------------------------------
+
+    [UnityTest]
+    public IEnumerator Deploy_EchoVisibleAsCyanGhostOfPlayerShip()
+    {
+        // Player with a sprite and a non-default scale, like the scene ship.
+        GameObject playerObj = new GameObject("TestVisualPlayer");
+        _spawned.Add(playerObj);
+        SpriteRenderer playerRenderer = playerObj.AddComponent<SpriteRenderer>();
+        playerRenderer.sprite = Sprite.Create(new Texture2D(4, 4),
+            new Rect(0f, 0f, 4f, 4f), new Vector2(0.5f, 0.5f), 100f);
+        _player = playerObj.AddComponent<Player>();
+        playerObj.transform.localScale = new Vector3(3.5f, 3.5f, 3.5f);
+
+        EchoRecorder recorder = CreateRecorder();
+        recorder.player = _player;
+
+        Recorder.RecordForSeconds(recorder, 0.5f);
+        Echo echo = recorder.Deploy();
+        Assert.IsNotNull(echo);
+
+        yield return null; // let Echo.Start() build the visuals
+
+        SpriteRenderer ghost = echo.GetComponent<SpriteRenderer>();
+        Assert.IsNotNull(ghost, "the echo must render as a ghost ship");
+        Assert.AreEqual(playerRenderer.sprite, ghost.sprite, "the ghost must copy the player ship sprite");
+        Assert.AreEqual(0.6f, ghost.color.a, EPSILON, "ghost opacity must be 60%");
+        Assert.AreEqual(0f, ghost.color.r, EPSILON, "ghost color must be cyan");
+        Assert.AreEqual(playerObj.transform.localScale, echo.transform.localScale,
+            "the ghost must match the player ship's scale, or it is too small to see");
+        Assert.IsNotNull(echo.GetComponent<TrailRenderer>(), "the ghost must have a trailing light effect");
+    }
+
     /// <summary>Small helper shared by the tests above: simulates holding Shift.</summary>
     private static class Recorder
     {
@@ -418,5 +589,84 @@ public class EchoTests
                 recorder.Tick(tick, new Vector2(i * 10f, 0f), recordHeld: true);
             recorder.Tick(tick, Vector2.zero, recordHeld: false); // release Shift
         }
+    }
+
+    // ------------------------------------------------------------------
+    // US-024: decoy hits must register only where the echo actually is
+    // (the old 16-unit distance fallback killed the echo on visible misses)
+    // ------------------------------------------------------------------
+
+    [UnityTest]
+    public IEnumerator EnemyBullet_PassingNearEcho_DoesNotKillIt()
+    {
+        Player player = CreatePlayer();
+        CollisionSystem collisions = new GameObject("TestCollisions").AddComponent<CollisionSystem>();
+        _spawned.Add(collisions.gameObject);
+
+        Echo echo = CreateEcho(MakeTriangleRecording());
+        echo.player = player;
+        echo.position = new Vector2(100f, 100f);
+
+        GameObject bulletObj = new GameObject("TestEnemyBullet");
+        _spawned.Add(bulletObj);
+        Bullet bullet = bulletObj.AddComponent<Bullet>();
+        bullet.owner = Bullet.Owner.Enemy;
+        bullet.position = new Vector2(110f, 110f);      // far beyond a real hit, inside the old 16-unit fallback
+
+        List<Bullet> bullets = new List<Bullet> { bullet };
+        List<Enemy> enemies = new List<Enemy>();
+        List<Echo> echoes = new List<Echo> { echo };
+
+        collisions.resolveCollisions(bullets, enemies, player, echoes);
+        yield return null;
+
+        Assert.AreEqual(1, bullets.Count, "a bullet that visibly misses the echo must fly on");
+        Assert.IsTrue(echo != null, "the echo must survive bullets that do not reach it");
+    }
+
+    [Test]
+    public void SetupVisuals_CopiesPlayerColliderOntoEcho()
+    {
+        Player player = CreatePlayer();
+        BoxCollider2D playerBox = player.gameObject.AddComponent<BoxCollider2D>();
+        playerBox.size = new Vector2(0.16f, 0.16f);     // matches the scene ship's hitbox
+        playerBox.offset = Vector2.zero;
+
+        Echo echo = CreateEcho(MakeTriangleRecording());
+        echo.player = player;
+        Assert.IsNull(echo.GetComponent<Collider2D>(), "the echo starts without a collider");
+
+        echo.setupVisuals();
+
+        BoxCollider2D echoBox = echo.GetComponent<BoxCollider2D>();
+        Assert.IsNotNull(echoBox, "the echo must mirror the player ship's collider");
+        Assert.AreEqual(playerBox.size, echoBox.size, "the echo hitbox must match the player's");
+    }
+
+    // ------------------------------------------------------------------
+    // Controls overlay: shown when the scene begins, dismissed with a key
+    // ------------------------------------------------------------------
+
+    [UnityTest]
+    public IEnumerator InstructionsScreen_ShowsControlsPanel_AndDismisses()
+    {
+        GameObject screenObj = new GameObject("TestInstructionsScreen");
+        _spawned.Add(screenObj);
+        InstructionsScreen screen = screenObj.AddComponent<InstructionsScreen>();
+        screen.Show();                             // Awake/Start do not run in edit mode
+
+        Canvas canvas = screen.GetComponentInChildren<Canvas>();
+        Assert.IsNotNull(canvas, "the instructions screen must build a canvas");
+        Assert.IsTrue(canvas.enabled, "the instructions must be visible when the scene begins");
+
+        Text text = screen.GetComponentInChildren<Text>();
+        Assert.IsNotNull(text, "the instructions must contain explanatory text");
+        StringAssert.Contains("Move", text.text, "the instructions must explain movement");
+        StringAssert.Contains("Shoot", text.text, "the instructions must explain shooting");
+        StringAssert.Contains("ECHO", text.text, "the instructions must explain the echo ability");
+
+        screen.dismiss();
+        yield return null;                         // play mode: Destroy takes effect here
+        Assert.IsTrue(screen == null, "a key press dismisses the instructions screen");
     }
 }

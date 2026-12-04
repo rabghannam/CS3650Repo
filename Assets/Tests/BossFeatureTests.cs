@@ -219,6 +219,8 @@ public class BossFeatureTests
         Boss boss = CreateBoss();
         boss.InitializeBoss();
 
+        yield return null; // let Start() run its InitializeBoss before the damage loop (play mode)
+
         for (int damageDone = 0; damageDone < Boss.BaseHealth; damageDone++)
         {
             boss.takeDamage(1);

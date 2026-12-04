@@ -98,6 +98,7 @@ public class PlayerRefactorTests
         _player = obj.AddComponent<Player>();
         _player.health = health;
         _player.maxHealth = Player.BASE_HEALTH;
+        _player.startingShieldDuration = 0f;   // Game.Start must not add a shield in play mode
 
         _hud = CreateHud();
         _player.hud = _hud;
@@ -120,6 +121,8 @@ public class PlayerRefactorTests
         GameObject obj = new GameObject("TestGame");
         _spawned.Add(obj);
         _game = obj.AddComponent<Game>();
+        _game.player = _player;    // Game.Start dereferences player (runs in play mode)
+        _game.hud = _hud;
         return _game;
     }
 
@@ -412,7 +415,7 @@ public class PlayerRefactorTests
         player.bulletPrefab = CreateBulletPrefab();
 
         MethodInfo spawn = player.GetType().GetMethod("SpawnBullet",
-            BindingFlags.Instance | BindingFlags.NonPublic);
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
         Assert.IsNotNull(spawn, "Player must keep a SpawnBullet entry point");
         spawn.Invoke(player, null);
 
@@ -469,8 +472,10 @@ public class PlayerRefactorTests
         Assert.AreEqual(Player.PlayerState.Alive, player.state,
             "i-frames must end after 1 second across frames");
 
+        int healthBeforeHit = player.health;   // Game.Start re-syncs health from ProgressManager in play mode
         player.takeDamage(1);
-        Assert.AreEqual(8, player.health, "after recovery the next hit must apply again (10 -> 9 -> 8)");
+        Assert.AreEqual(healthBeforeHit - 1, player.health,
+            "after recovery the next hit must apply again");
         Assert.AreEqual(Player.PlayerState.Invulnerable, player.state,
             "the new hit must start fresh i-frames");
     }

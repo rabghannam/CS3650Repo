@@ -26,6 +26,8 @@ public class Player : GameObjectBase
     [Header("Shooting")]
     public GameObject bulletPrefab;
     public const float FIRE_RATE = 5f; // shots per second
+    /// <summary>US-021: invoked on the exact frame the player fires a bullet, so the echo can fire in sync.</summary>
+    public event System.Action Fired;
     public enum FireMode { Manual, Automatic }
     public FireMode fireMode = FireMode.Manual;
     private float fireTimer;
@@ -206,7 +208,11 @@ public class Player : GameObjectBase
         }
     }
 
-    private void SpawnBullet()
+    /// <summary>
+    /// Fires one bullet. Public so the Temporal Echo System and tests can
+    /// trigger shots; the echo listens to the Fired event for US-021 sync.
+    /// </summary>
+    public void SpawnBullet()
     {
         if (bulletPrefab != null && game != null)
         {
@@ -222,6 +228,7 @@ public class Player : GameObjectBase
                 }
                 game.bullets.Add(newBullet);
             }
+            Fired?.Invoke();
         }
     }
     

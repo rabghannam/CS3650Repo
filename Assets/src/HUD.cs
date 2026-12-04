@@ -16,6 +16,11 @@ public class HUD : MonoBehaviour
     [Header("Chain counter (consecutive kills)")]
     public Text chainText;
 
+    [Header("Echo status — US-025 (cooldown), US-014 (recording countdown), US-016 (stored indicator)")]
+    public Text echoStatusText;                // auto-created on the HUD canvas when not assigned
+
+    private EchoRecorder _echoRecorder;        // found lazily: Game.Start wires it at runtime
+
     [Header("Red flash — US-009")]
     public Image flashOverlay;                 // full-screen Image, stretch to canvas
     public const float FLASH_DURATION = 1f;    // exactly 1 second, matches i-frames
@@ -32,6 +37,9 @@ public class HUD : MonoBehaviour
     private void Start()
     {
         if (flashOverlay != null) SetFlashAlpha(0f);
+
+        // US-025: create the echo status text when the scene does not wire one.
+        if (echoStatusText == null) echoStatusText = createEchoStatusText();
 
         // The scene does not wire a WaveManager; it is added at runtime by
         // EnemySpawner.Awake, so it exists by the time Start runs.
@@ -71,6 +79,49 @@ public class HUD : MonoBehaviour
 
         // Keep chain counter updated in real-time
         UpdateChain();
+
+        // US-025: echo status every frame (well above the 10 Hz requirement).
+        if (_echoRecorder == null) _echoRecorder = FindObjectOfType<EchoRecorder>();
+        if (echoStatusText != null)
+            echoStatusText.text = GetEchoStatusText(_echoRecorder);
+    }
+
+    /// <summary>
+    /// US-025 status line: recording countdown ("REC x.xs"), cooldown
+    /// ("Echo: X.Xs"), ready ("Echo: READY") or no recording stored.
+    /// </summary>
+    public static string GetEchoStatusText(EchoRecorder recorder)
+    {
+        if (recorder == null) return "";
+        if (recorder.IsRecording)
+            return "REC " + recorder.RecordingRemaining.ToString("0.0") + "s";   // US-014 countdown
+        if (!recorder.CanDeploy)
+            return "Echo: " + recorder.CooldownRemaining.ToString("0.0") + "s"; // US-025 cooldown
+        if (recorder.HasStoredRecording)
+            return "Echo: READY";                                               // US-016 stored + ready
+        return "Echo: NO RECORDING";
+    }
+
+    private Text createEchoStatusText()
+    {
+        GameObject textObj = new GameObject("EchoStatusText",
+            typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+        textObj.transform.SetParent(transform, false);
+
+        Text text = textObj.GetComponent<Text>();
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.fontSize = 18;
+        text.color = Color.cyan;
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+
+        RectTransform rect = textObj.GetComponent<RectTransform>();
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = new Vector2(10f, -130f);
+        rect.sizeDelta = new Vector2(300f, 30f);
+        return text;
     }
 
     /// <summary>US-011: real-time health bar + current/max values + color gradient.</summary>
