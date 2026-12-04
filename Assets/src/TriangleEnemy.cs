@@ -55,6 +55,7 @@ public class TriangleEnemy : Enemy
     {
         if (bulletPrefab != null && game != null)
         {
+            playShootSound(); // one sound per volley, not per bullet
             // Spawn 3 bullets with configurable spread (centered at 180° = left)
             float halfSpread = bulletSpreadAngle * 0.5f;
             float[] angles = { 180f - halfSpread, 180f, 180f + halfSpread };

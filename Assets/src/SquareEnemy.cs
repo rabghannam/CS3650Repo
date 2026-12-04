@@ -54,6 +54,7 @@ public class SquareEnemy : Enemy
     {
         if (bulletPrefab != null && game != null)
         {
+            playShootSound(); // one sound per volley, not per bullet
             // Spawn 5 bullets pointing left (180 degrees) with vertical offset
             int numBullets = 5;
             float startY = -bulletYSpacing * 2f; // Center the 5 bullets around enemy's y position

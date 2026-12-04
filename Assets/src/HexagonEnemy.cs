@@ -56,6 +56,7 @@ public class HexagonEnemy : Enemy
     {
         if (bulletPrefab != null && game != null)
         {
+            playShootSound(); // one sound per volley, not per bullet
             // Enemy velocity vector (moving left)
             Vector3 enemyVelocity = Vector3.left * moveSpeed;
             

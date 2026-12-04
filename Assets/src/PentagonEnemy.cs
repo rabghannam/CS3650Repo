@@ -56,6 +56,7 @@ public class PentagonEnemy : Enemy
     {
         if (bulletPrefab != null && game != null)
         {
+            playShootSound(); // one sound per volley, not per bullet
             Quaternion rotation = Quaternion.Euler(0, 0, currentAngle);
             GameObject newBulletObj = Instantiate(bulletPrefab, transform.position, rotation);
             Bullet newBullet = newBulletObj.GetComponent<Bullet>();

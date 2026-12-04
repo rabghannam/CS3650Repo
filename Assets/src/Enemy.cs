@@ -30,12 +30,18 @@ public class Enemy : GameObjectBase
     [Tooltip("Prefab to instantiate when dropping powerup")]
     public GameObject powerupPrefab;
 
+    [Header("Shooting sound")]
+    public AudioClip shootSound;               // played once per volley when this enemy fires
+    [Range(0f, 1f)]
+    public float shootVolume = 0.5f;
+
     [HideInInspector] public bool isAlive = true;
 
     public SpriteRenderer spriteRenderer;
     public Color originalColor;
     public float hitFlashTimer;
     public float lifetimeTimer;
+    private AudioSource _shootAudioSource;
     private int _startingHealth;
     private void Awake()
     {
@@ -44,6 +50,30 @@ public class Enemy : GameObjectBase
         lifetimeTimer = lifetime;
         _startingHealth = health; // Store original health for money calculation
         UpdateHealthColor();
+
+        _shootAudioSource = GetComponent<AudioSource>();
+        if (_shootAudioSource == null) _shootAudioSource = gameObject.AddComponent<AudioSource>();
+        _shootAudioSource.playOnAwake = false;
+    }
+
+    /// <summary>
+    /// Plays the shooting sound once per volley. Spawn methods call this at
+    /// the top, outside their per-bullet loops, so multi-bullet volleys sound once.
+    /// The source is created lazily: derived classes declare their own Awake,
+    /// which hides Enemy.Awake, so it cannot be relied on to have run.
+    /// </summary>
+    public void playShootSound()
+    {
+        if (shootSound == null) return;
+
+        if (_shootAudioSource == null)
+        {
+            _shootAudioSource = GetComponent<AudioSource>();
+            if (_shootAudioSource == null) _shootAudioSource = gameObject.AddComponent<AudioSource>();
+            _shootAudioSource.playOnAwake = false;
+        }
+
+        _shootAudioSource.PlayOneShot(shootSound, shootVolume);
     }
 
     public override void CustomUpdate(float deltaTime)

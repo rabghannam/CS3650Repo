@@ -947,6 +947,8 @@ MonoBehaviour:
   announcementText: {fileID: 1075013914}
   waveManager: {fileID: 0}
   announcementDuration: 3
+  bossAnnouncementSound: {fileID: 8300000, guid: 699ac89fc2054f3fa463cfc5b56dd625, type: 3}
+  bossAnnouncementVolume: 0.8
 --- !u!1 &830043174 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7298250706745189305, guid: 68b2903b88caed04aa4a59926ac863a0, type: 3}
@@ -1464,6 +1466,14 @@ MonoBehaviour:
   deathEffectPrefab: {fileID: 0}
   deathEffectDuration: 1.5
   bulletPrefab: {fileID: 8910921139777330557, guid: a98c9fa43e0faea45a3ad439ef32f84c, type: 3}
+  shootSound: {fileID: 8300000, guid: af4d807ffe68ccb41b58fad2fc9ca197, type: 3}
+  shootVolume: 0.5
+  powerupSound: {fileID: 8300000, guid: ab1c03116fb5d5941ab9aa42d8931755, type: 3}
+  powerupVolume: 0.7
+  coinSound: {fileID: 8300000, guid: f3de2577f1b56924599ac2f31762e17b, type: 3}
+  coinVolume: 0.7
+  hitSound: {fileID: 8300000, guid: 51fa331aad4a4ae880b5a951d3288c7a, type: 3}
+  hitVolume: 0.7
   fireMode: 0
   state: 0
   input: {fileID: 0}

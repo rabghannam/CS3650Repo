@@ -11,7 +11,7 @@ using UnityEngine;
 public class WaveManager : MonoBehaviour
 {
     /// <summary>Boss appears exactly every 10 waves.</summary>
-    public const int BossWaveInterval = 10;
+    public const int BossWaveInterval = 5;
 
     /// <summary>Boss base health kept here too so the wave system can show the value.</summary>
     public const int BossBaseHealth = Boss.BaseHealth;

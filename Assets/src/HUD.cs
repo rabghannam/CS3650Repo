@@ -34,6 +34,12 @@ public class HUD : MonoBehaviour
     public WaveManager waveManager;            // optional; supplies boss announcements
     public float announcementDuration = 3f;
 
+    [Header("Boss announcement sound")]
+    public AudioClip bossAnnouncementSound;    // played only for boss warnings, not other announcements
+    [Range(0f, 1f)]
+    public float bossAnnouncementVolume = 0.8f;
+    private AudioSource announcementAudioSource;
+
     private float flashTimer;
     private float announcementTimer;
 
@@ -56,12 +62,30 @@ public class HUD : MonoBehaviour
         }
         UpdateWave();
 
+        // AudioSource for the boss announcement; same found-or-add pattern as Player.
+        announcementAudioSource = GetComponent<AudioSource>();
+        if (announcementAudioSource == null)
+        {
+            announcementAudioSource = gameObject.AddComponent<AudioSource>();
+        }
+        announcementAudioSource.playOnAwake = false;
+
         // US-Boss: subscribe to boss announcements if a WaveManager was assigned
         if (waveManager != null)
         {
-            waveManager.BossAnnounced += showAnnouncement;
+            waveManager.BossAnnounced += onBossAnnounced;
             waveManager.PerfectWaveCompleted += showPerfectWaveBonus;
         }
+    }
+
+    /// <summary>Boss warnings play the announcement sound plus the on-screen text.</summary>
+    private void onBossAnnounced(string message)
+    {
+        if (bossAnnouncementSound != null && announcementAudioSource != null)
+        {
+            announcementAudioSource.PlayOneShot(bossAnnouncementSound, bossAnnouncementVolume);
+        }
+        showAnnouncement(message);
     }
 
     private void Update()

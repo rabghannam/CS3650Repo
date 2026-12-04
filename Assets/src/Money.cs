@@ -43,6 +43,7 @@ public class Money : GameObjectBase
         Player player = other.GetComponent<Player>();
         if (player != null)
         {
+            player.PlayCoinSound();
             Collect();
         }
     }

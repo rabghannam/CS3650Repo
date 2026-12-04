@@ -243,6 +243,7 @@ public class Echo : GameObjectBase
         {
             if (money == null) continue;
             if (Vector2.Distance(money.position, position) > COLLECTION_RANGE) continue;
+            player.PlayCoinSound();                            // collected through the echo, credited to the player
             money.Collect();                                   // adds to the player's money + visual feedback
         }
     }

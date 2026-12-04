@@ -53,6 +53,7 @@ public class HeptagonEnemy : Enemy
     {
         if (bulletPrefab != null && game != null)
         {
+            playShootSound(); // one sound per volley, not per bullet
             Quaternion rotation = Quaternion.Euler(0, 0, 180f); // Point left
             GameObject newBulletObj = Instantiate(bulletPrefab, transform.position, rotation);
             Bullet newBullet = newBulletObj.GetComponent<Bullet>();

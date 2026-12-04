@@ -119,6 +119,8 @@ MonoBehaviour:
   originalColor: {r: 0, g: 0, b: 0, a: 0}
   hitFlashTimer: 0
   lifetimeTimer: 0
+  shootSound: {fileID: 8300000, guid: 451027aea043ed141b4098a56c064801, type: 3}
+  shootVolume: 0.5
   moveSpeed: 5
   bulletPrefab: {fileID: 1662998760038082472, guid: 79c0e106e91a85e4ba043bc67158c24c, type: 3}
   bulletSpeed: 10

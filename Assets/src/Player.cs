@@ -32,6 +32,26 @@ public class Player : GameObjectBase
     public FireMode fireMode = FireMode.Manual;
     private float fireTimer;
     
+    [Header("Shooting sound")]
+    public AudioClip shootSound;               // played every time a bullet is spawned
+    [Range(0f, 1f)]
+    public float shootVolume = 0.5f;
+
+    [Header("Powerup pickup sound")]
+    public AudioClip powerupSound;             // played when the player collects a powerup
+    [Range(0f, 1f)]
+    public float powerupVolume = 0.7f;
+
+    [Header("Coin pickup sound")]
+    public AudioClip coinSound;                // played when money is collected (Money is destroyed, so it plays here)
+    [Range(0f, 1f)]
+    public float coinVolume = 0.7f;
+
+    [Header("Hit sound")]
+    public AudioClip hitSound;                 // played when the player actually takes damage
+    [Range(0f, 1f)]
+    public float hitVolume = 0.7f;
+
     [Header("Powerups")]
     private float rapidFireMultiplier = 1f;
     private float damageMultiplier = 1f;
@@ -61,6 +81,17 @@ public class Player : GameObjectBase
     [HideInInspector] public Game game;
 
     private Vector2 velocity;
+    private AudioSource audioSource;           // found/created in Awake; PlayOneShot lets rapid fire overlap
+
+    private void Awake()
+    {
+        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+        }
+        audioSource.playOnAwake = false;
+    }
 
     public override void CustomUpdate(float deltaTime)
     {
@@ -229,11 +260,26 @@ public class Player : GameObjectBase
                 game.bullets.Add(newBullet);
             }
             Fired?.Invoke();
+
+            // Play the shooting sound (one shot per bullet; overlapping shots are fine)
+            if (shootSound != null && audioSource != null)
+            {
+                audioSource.PlayOneShot(shootSound, shootVolume);
+            }
         }
     }
     
     #region Powerup Methods
-    
+
+    /// <summary>Plays the pickup sound; every powerup activation goes through here.</summary>
+    private void playPickupSound()
+    {
+        if (powerupSound != null && audioSource != null)
+        {
+            audioSource.PlayOneShot(powerupSound, powerupVolume);
+        }
+    }
+
     /// <summary>
     /// Activates rapid fire powerup
     /// </summary>
@@ -241,6 +287,7 @@ public class Player : GameObjectBase
     {
         rapidFireMultiplier = multiplier;
         rapidFireTimer = duration;
+        playPickupSound();
         Debug.Log("Rapid Fire activated! Fire rate multiplier: " + multiplier);
     }
     
@@ -251,6 +298,7 @@ public class Player : GameObjectBase
     {
         health = Mathf.Min(maxHealth, health + amount);
         hud.updateHealth(health, maxHealth);
+        playPickupSound();
         Debug.Log("Health boost! +" + amount + " health. Current: " + health);
     }
     
@@ -261,6 +309,7 @@ public class Player : GameObjectBase
     {
         damageMultiplier = multiplier;
         damageAmplifierTimer = duration;
+        playPickupSound();
         Debug.Log("Damage Amplifier activated! Damage multiplier: " + multiplier);
     }
     
@@ -273,21 +322,36 @@ public class Player : GameObjectBase
         magnetRange = range;
         magnetSpeed = speed;
         magnetTimer = duration;
+        playPickupSound();
         Debug.Log("Magnet activated! Range: " + range + ", Speed: " + speed);
     }
     
     /// <summary>
-    /// Activates shield powerup (invincibility)
+    /// Activates shield powerup (invincibility). fromPowerup is false for the
+    /// starting shield granted by Game.Start, which is not a pickup.
     /// </summary>
-    public void ActivateShield(float duration)
+    public void ActivateShield(float duration, bool fromPowerup = true)
     {
         hasShield = true;
         shieldTimer = duration;
         state = PlayerState.Invulnerable;
         iFrameTimer = duration;
+        if (fromPowerup) playPickupSound();
         Debug.Log("Shield activated! Duration: " + duration);
     }
     
+    /// <summary>
+    /// Plays the coin pickup sound. Public because Money.Collect destroys the
+    /// coin immediately, so the sound must come from the player's AudioSource.
+    /// </summary>
+    public void PlayCoinSound()
+    {
+        if (coinSound != null && audioSource != null)
+        {
+            audioSource.PlayOneShot(coinSound, coinVolume);
+        }
+    }
+
     /// <summary>
     /// Returns the current fire rate multiplier (affected by RapidFire powerup)
     /// </summary>
@@ -334,6 +398,12 @@ public class Player : GameObjectBase
             health = Mathf.Max(0, health - amount);              // instant, clamped at 0
             hud.updateHealth(health, maxHealth);                 // real-time HUD (US-011)
             ProgressManager.Instance?.RegisterWaveDamage();      // any damage disqualifies the perfect-wave bonus
+
+            // Damage landed (also on the killing hit); shielded/absorbed hits stay silent.
+            if (hitSound != null && audioSource != null)
+            {
+                audioSource.PlayOneShot(hitSound, hitVolume);
+            }
 
             if (health == 0)
             {

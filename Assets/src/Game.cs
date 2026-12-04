@@ -59,7 +59,7 @@ public class Game : MonoBehaviour
         // Temporary shield at the start of each run: blocks all damage until it expires.
         if (player.startingShieldDuration > 0f)
         {
-            player.ActivateShield(player.startingShieldDuration);
+            player.ActivateShield(player.startingShieldDuration, fromPowerup: false);
         }
     }
 
