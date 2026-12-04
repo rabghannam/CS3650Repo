@@ -45,7 +45,11 @@ public class HUD : MonoBehaviour
 
     private void Start()
     {
-        if (flashOverlay != null) SetFlashAlpha(0f);
+        if (flashOverlay != null)
+        {
+            StretchFlashOverlayToScreen();
+            SetFlashAlpha(0f);
+        }
 
         // US-025: create the echo status text when the scene does not wire one.
         if (echoStatusText == null) echoStatusText = createEchoStatusText();
@@ -232,8 +236,24 @@ public class HUD : MonoBehaviour
     /// <summary>US-009: screen flashes red for exactly 1 second.</summary>
     public void triggerRedFlash()
     {
+        if (flashOverlay != null) StretchFlashOverlayToScreen();
         flashTimer = FLASH_DURATION;
         SetFlashAlpha(flashMaxAlpha);
+    }
+
+    /// <summary>
+    /// Stretches the flash overlay to fill its whole canvas (anchors at the
+    /// four corners, zero offsets), so the flash covers the entire screen at
+    /// any resolution or aspect ratio regardless of how the scene wired it.
+    /// </summary>
+    private void StretchFlashOverlayToScreen()
+    {
+        RectTransform rect = flashOverlay.transform as RectTransform;
+        if (rect == null) return;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
     }
 
     /// <summary>
